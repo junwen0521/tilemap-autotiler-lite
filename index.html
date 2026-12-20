@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tilemap Auto-Tiler Lite — Free Online 47-Tile Blob &amp; 16-Tile Cardinal Auto-Tile Tester</title>
+<meta name="description" content="Free online tilemap auto-tiler demo: paint a live grid and see 47-tile Blob or 16-tile Cardinal auto-tiling update instantly, with a bitmask debug overlay, slot inspector and free bitmask reference PNG. Unity, Godot 4 and Tiled exports are in the full version." />
+<link rel="canonical" href="https://junwen0521.github.io/tilemap-autotiler-lite/" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Tilemap Auto-Tiler Lite — Free Online 47-Tile Blob Auto-Tile Tester" />
+<meta property="og:description" content="Paint a tilemap in your browser and watch 47-tile Blob / 16-tile Cardinal auto-tiling resolve live. Free bitmask overlay and reference PNG. Full version exports to Unity, Godot 4 and Tiled." />
+<meta property="og:url" content="https://junwen0521.github.io/tilemap-autotiler-lite/" />
+<meta property="og:image" content="https://junwen0521.github.io/tilemap-autotiler-lite/og-image.png" />
+<meta property="og:image:width" content="1280" />
+<meta property="og:image:height" content="640" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Tilemap Auto-Tiler Lite — Free Online Auto-Tile Tester" />
+<meta name="twitter:description" content="Free browser demo of 47-tile Blob and 16-tile Cardinal auto-tiling with a bitmask debug overlay." />
+<meta name="twitter:image" content="https://junwen0521.github.io/tilemap-autotiler-lite/og-image.png" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='7' height='7' fill='%234ec97b'/%3E%3Crect x='9' width='7' height='7' fill='%2358a6ff'/%3E%3Crect y='9' width='7' height='7' fill='%2358a6ff'/%3E%3Crect x='9' y='9' width='7' height='7' fill='%234ec97b'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0e1117;
+    --panel: #161b24;
+    --panel2: #1d2432;
+    --border: #2a3345;
+    --text: #e6ecf5;
+    --muted: #8b98b0;
+    --accent: #4ec97b;
+    --accent2: #58a6ff;
+    --danger: #f26d6d;
+    --warn: #f0c05a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
+  .badge {
+    font-size: 11px; padding: 2px 7px; border-radius: 999px;
+    background: rgba(78,201,123,0.16); color: var(--accent); font-weight: 600;
+  }
+  .header-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  button, select, input[type="number"] {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--accent2); }
+  button.primary { background: var(--accent); color: #09130d; border-color: var(--accent); font-weight: 700; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.active { background: rgba(88,166,255,0.22); border-color: var(--accent2); color: #fff; }
+  input[type="number"] { width: 58px; cursor: text; }
+
+  .main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 270px 1fr 330px;
+    min-height: 0;
+  }
+  .sidebar, .inspector {
+    background: var(--panel);
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sidebar { border-right: 1px solid var(--border); }
+  .inspector { border-left: 1px solid var(--border); }
+
+  .card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card h2 {
+    margin: 0; font-size: 12px; text-transform: uppercase;
+    letter-spacing: 0.6px; color: var(--muted);
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; }
+  .dropzone {
+    border: 1.5px dashed var(--border);
+    border-radius: 8px;
+    padding: 12px 8px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .dropzone.dragover { border-color: var(--accent); background: rgba(78,201,123,0.08); color: var(--text); }
+
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: #0a0d12;
+  }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .sep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+  .canvas-wrap {
+    flex: 1;
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  canvas#paintCanvas {
+    image-rendering: pixelated;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.45);
+    cursor: crosshair;
+  }
+
+  .slots-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .slot-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .slot-item:hover { border-color: var(--accent2); }
+  .slot-item.selected { border-color: var(--accent); background: rgba(78,201,123,0.12); color: var(--text); }
+  .slot-item canvas { image-rendering: pixelated; width: 32px; height: 32px; }
+
+  .sheet-preview-wrap {
+    overflow: auto;
+    max-height: 180px;
+    background: #0a0d12;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px;
+    text-align: center;
+  }
+  canvas#sheetCanvas { image-rendering: pixelated; cursor: pointer; }
+
+  .export-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .status-bar {
+    padding: 5px 12px;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+  }
+  .mini-3x3 {
+    display: grid;
+    grid-template-columns: repeat(3, 8px);
+    gap: 1px;
+  }
+  .mini-3x3 span { width: 8px; height: 8px; border-radius: 1px; background: #222938; }
+  .mini-3x3 span.on { background: var(--accent); }
+  .mini-3x3 span.center { background: var(--accent2); }
+
+  .lite-bar {
+    display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+    padding: 5px 12px; font-size: 12px; color: var(--text);
+    background: linear-gradient(90deg, #13261b, #122033);
+    border-bottom: 1px solid var(--border);
+  }
+  .lite-bar .lite-badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700;
+    background: var(--accent); color: #09130d; letter-spacing: 0.3px;
+  }
+  .lite-bar a.lite-link { color: var(--accent2); font-weight: 600; text-decoration: none; }
+  .lite-bar a.lite-link:hover { text-decoration: underline; }
+  button.locked::after { content: " \01F512"; font-size: 10px; opacity: 0.8; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(4,6,10,0.72); z-index: 50;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: min(720px, 100%); max-height: 92vh; overflow: auto;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6); padding: 18px 20px 16px;
+    display: flex; flex-direction: column; gap: 12px; position: relative;
+  }
+  .modal h2 { margin: 0; font-size: 16px; padding-right: 30px; }
+  .modal .modal-sub { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .modal pre {
+    margin: 0; padding: 10px 12px; background: #0a0d12; border: 1px solid var(--border);
+    border-radius: 8px; font: 11.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #cdd8ea; max-height: 300px; overflow: auto; white-space: pre; user-select: text;
+  }
+  .modal .preview-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+  .modal ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text); line-height: 1.6; }
+  .modal .cta {
+    display: block; text-align: center; padding: 11px 14px; border-radius: 8px;
+    background: var(--accent); color: #09130d; font-weight: 800; font-size: 14px; text-decoration: none;
+  }
+  .modal .cta:hover { filter: brightness(1.08); }
+  .modal .modal-foot { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--muted); gap: 8px; flex-wrap: wrap; }
+  .modal .modal-close {
+    position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; padding: 0;
+    border-radius: 6px; font-size: 16px; line-height: 1;
+  }
+  .modal .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .modal .tabs button { font-size: 11px; padding: 3px 8px; }
+
+  @media (max-width: 960px) {
+    .main { grid-template-columns: 1fr; overflow-y: auto; }
+    body { height: auto; overflow: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="lite-bar" id="liteBar">
+  <span class="lite-badge">Lite Free Demo</span>
+  <span>Full painting, bitmask overlay, slot remapping &amp; Bitmask Reference PNG are free. Multi-engine exports are in the full version.</span>
+  <a class="lite-link" id="liteBarLink" href="https://wuyoung.gumroad.com/l/tilemap-autotiler" target="_blank" rel="noopener">Get the Full Version ($3.99) on Gumroad &rarr;</a>
+</div>
+<header>
+  <div class="brand">
+    <h1>Tilemap Auto-Tiler &amp; Rule-Tile Generator</h1>
+    <span class="badge">Lite &middot; runs in your browser</span>
+  </div>
+  <div class="header-actions">
+    <button id="btnPresetGrass">Load Grass 47-Blob</button>
+    <button id="btnPresetDungeon">Load Dungeon 47-Blob</button>
+    <button id="btnExportUnity" class="locked primary" title="Full version export">Export Unity JSON</button>
+    <button id="btnExportPkg" class="locked" title="Full version export">Unity Package</button>
+    <button id="btnExportGodot" class="locked" title="Full version export">Godot 4 .tres</button>
+    <button id="btnExportTiled" class="locked" title="Full version export">Tiled .tsx</button>
+    <button id="btnExportRefPng">Bitmask Sheet PNG</button>
+  </div>
+</header>
+
+<div class="main">
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+    <div class="card">
+      <h2>1. Source Tileset</h2>
+      <div id="dropzone" class="dropzone">
+        Drop PNG tileset here or <u>click to browse</u>
+        <input id="fileInput" type="file" accept="image/png,image/webp,image/jpeg" style="display:none" />
+      </div>
+      <div class="row">
+        <span>Mode</span>
+        <select id="selMode">
+          <option value="Blob47">47-Tile Blob (3x3 Minimal)</option>
+          <option value="Cardinal16">16-Tile Cardinal (4-Bit)</option>
+        </select>
+      </div>
+      <div class="row">
+        <span>Layout</span>
+        <select id="selLayout">
+          <option value="7x7">7x7 Blob (Standard)</option>
+          <option value="12x4">12x4 Blob (12 cols x 4 rows)</option>
+          <option value="4x4">4x4 Cardinal</option>
+        </select>
+      </div>
+      <div class="row">
+        <span>Tile Size (px)</span>
+        <select id="selTileSize">
+          <option value="8">8x8</option>
+          <option value="16" selected>16x16</option>
+          <option value="24">24x24</option>
+          <option value="32">32x32</option>
+          <option value="48">48x48</option>
+          <option value="64">64x64</option>
+        </select>
+      </div>
+      <div class="row">
+        <span>Margin / Spacing</span>
+        <div>
+          <input id="inpMargin" type="number" min="0" max="32" value="0" title="Margin px" />
+          <input id="inpSpacing" type="number" min="0" max="32" value="0" title="Spacing px" />
+        </div>
+      </div>
+      <button id="btnAutoMap">Auto-Map Sheet to Slots</button>
+    </div>
+
+    <div class="card">
+      <h2>2. Tileset Picker (Click to Assign)</h2>
+      <div class="sheet-preview-wrap">
+        <canvas id="sheetCanvas"></canvas>
+      </div>
+      <div style="font-size:11px;color:var(--muted)" id="remapHint">
+        Select a bitmask slot on the right, then click any tile above to remap it.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Quick Export</h2>
+      <div class="export-btns">
+        <button id="btnExpGodot2" class="locked" title="Full version export">Godot 4 (.tres)</button>
+        <button id="btnExpTiled2" class="locked" title="Full version export">Tiled (.tsx)</button>
+        <button id="btnExpJson2" class="locked" title="Full version export">Unity (.json)</button>
+        <button id="btnExpPng2">Ref Sheet (.png)</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CENTER WORKSPACE -->
+  <section class="workspace">
+    <div class="toolbar">
+      <button id="toolPaint1" class="active">Paint 1x1</button>
+      <button id="toolPaint3">Brush 3x3</button>
+      <button id="toolErase">Erase</button>
+      <button id="toolFill">Flood Fill</button>
+      <div class="sep"></div>
+      <button id="btnUndo" title="Ctrl+Z">Undo</button>
+      <button id="btnRedo" title="Ctrl+Y">Redo</button>
+      <div class="sep"></div>
+      <button id="btnPatIsland">Island</button>
+      <button id="btnPatDungeon">Dungeon</button>
+      <button id="btnPatFill">Fill All</button>
+      <button id="btnPatClear">Clear</button>
+      <div class="sep"></div>
+      <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input id="chkGrid" type="checkbox" checked /> Grid</label>
+      <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input id="chkOverlay" type="checkbox" /> Bitmask</label>
+      <label style="display:flex;align-items:center;gap:4px;margin-left:auto">Zoom <input id="rngZoom" type="range" min="16" max="56" value="32" style="width:76px" /></label>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="paintCanvas"></canvas>
+    </div>
+  </section>
+
+  <!-- RIGHT INSPECTOR -->
+  <aside class="inspector">
+    <div class="card">
+      <h2 id="slotHeader">Bitmask Slots (47)</h2>
+      <div class="row" id="selectedSlotInfo">
+        <span>Selected: #0 (Mask 0 — Isolated)</span>
+        <div class="mini-3x3" id="miniDiagram"></div>
+      </div>
+    </div>
+    <div class="slots-grid" id="slotsGrid"></div>
+  </aside>
+</div>
+
+<div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+  <div class="modal">
+    <button class="modal-close" id="exportModalClose" aria-label="Close">&times;</button>
+    <h2 id="exportModalTitle">Export is part of the Full Version</h2>
+    <p class="modal-sub" id="exportModalSub"></p>
+    <div class="tabs" id="exportModalTabs">
+      <button data-fmt="pkg">Unity Package</button>
+      <button data-fmt="godot">Godot 4 .tres</button>
+      <button data-fmt="tiled">Tiled .tsx</button>
+      <button data-fmt="json">Unity JSON</button>
+    </div>
+    <div class="preview-label" id="exportModalPreviewLabel">Preview of your current tileset mapping</div>
+    <pre id="exportModalPreview"></pre>
+    <ul>
+      <li>Unity Editor package: zero-dependency <code>AutoTile</code> (<code>TileBase</code>) plus optional <code>RuleTile</code> export for 2D Tilemap Extras</li>
+      <li>Godot 4 <code>.tres</code> TileSet with terrain peering bits, Tiled <code>.tsx</code> Wang set, and Unity <code>.json</code> mapping</li>
+      <li>Offline single-file HTML5 app, plus the Unity package source</li>
+    </ul>
+    <a class="cta" id="exportModalCta" href="https://wuyoung.gumroad.com/l/tilemap-autotiler" target="_blank" rel="noopener">Get Full Version ($3.99) &mdash; Unity Package + Godot 4 / Tiled / JSON Export</a>
+    <div class="modal-foot">
+      <span>The Bitmask Reference PNG export stays free in this Lite demo.</span>
+      <button id="exportModalDismiss">Keep testing for free</button>
+    </div>
+  </div>
+</div>
+
+<div class="status-bar">
+  <span id="statusText">Ready — Left-click to paint, Right-click to erase.</span>
+  <span>Tilemap Auto-Tiler Lite &middot; <a href="https://github.com/junwen0521/tilemap-autotiler-lite" target="_blank" rel="noopener" style="color:var(--accent2)">Source on GitHub</a></span>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const N = 1, NE = 2, E = 4, SE = 8, S = 16, SW = 32, W = 64, NW = 128;
+  const BLOB47_MASKS = [
+    0, 1, 4, 16, 64, 17, 68,
+    5, 7, 20, 28, 80, 112, 65,
+    193, 21, 23, 29, 31, 84, 92,
+    116, 124, 81, 113, 209, 241, 69,
+    197, 71, 199, 85, 87, 93, 117,
+    213, 95, 125, 245, 215, 119, 221,
+    127, 253, 247, 223, 255
+  ];
+  const CARDINAL16_MASKS = [
+    0, 1, 4, 5, 16, 17, 20, 21,
+    64, 65, 68, 69, 80, 81, 84, 85
+  ];
+
+  function normalizeMask(raw, mode) {
+    let m = raw & (N | E | S | W);
+    if (mode === "Cardinal16") return m;
+    if ((m & N) && (m & E) && (raw & NE)) m |= NE;
+    if ((m & S) && (m & E) && (raw & SE)) m |= SE;
+    if ((m & S) && (m & W) && (raw & SW)) m |= SW;
+    if ((m & N) && (m & W) && (raw & NW)) m |= NW;
+    return m;
+  }
+
+  function toTiledWangId(mask) {
+    return [
+      (mask & N) ? 1 : 0, (mask & NE) ? 1 : 0, (mask & E) ? 1 : 0, (mask & SE) ? 1 : 0,
+      (mask & S) ? 1 : 0, (mask & SW) ? 1 : 0, (mask & W) ? 1 : 0, (mask & NW) ? 1 : 0
+    ].join(",");
+  }
+
+  function describeMask(mask) {
+    if (mask === 0) return "Isolated";
+    if (mask === 255) return "Interior";
+    const parts = [];
+    if (mask & N) parts.push("N");
+    if (mask & NE) parts.push("NE");
+    if (mask & E) parts.push("E");
+    if (mask & SE) parts.push("SE");
+    if (mask & S) parts.push("S");
+    if (mask & SW) parts.push("SW");
+    if (mask & W) parts.push("W");
+    if (mask & NW) parts.push("NW");
+    return parts.join(" ");
+  }
+
+  // Procedural 47-tile Blob pixel-art generator (identical palette/rules to Unity sample PNGs)
+  function hash2d(x, y, seed) {
+    let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) & 255;
+  }
+
+  function generateProceduralSheet(theme) {
+    const T = 16, cols = 7, rows = 7;
+    const c = document.createElement("canvas");
+    c.width = cols * T;
+    c.height = rows * T;
+    const ctx = c.getContext("2d");
+    const imgData = ctx.createImageData(c.width, c.height);
+    const d = imgData.data;
+
+    const pal = theme === "grass" ? {
+      outline: [31, 46, 28, 255], rimLight: [134, 214, 96, 255],
+      fillMain: [88, 168, 72, 255], fillAlt1: [76, 152, 64, 255], fillAlt2: [104, 186, 82, 255],
+      rimSouth: [124, 86, 54, 255], rimSouth2: [94, 62, 38, 255], innerDark: [52, 108, 48, 255]
+    } : {
+      outline: [26, 28, 38, 255], rimLight: [146, 158, 178, 255],
+      fillMain: [94, 104, 122, 255], fillAlt1: [82, 92, 110, 255], fillAlt2: [110, 120, 138, 255],
+      rimSouth: [60, 66, 82, 255], rimSouth2: [44, 48, 62, 255], innerDark: [56, 62, 76, 255]
+    };
+
+    function setPx(gx, gy, rgba) {
+      const idx = (gy * c.width + gx) * 4;
+      d[idx] = rgba[0]; d[idx + 1] = rgba[1]; d[idx + 2] = rgba[2]; d[idx + 3] = rgba[3];
+    }
+
+    for (let i = 0; i < BLOB47_MASKS.length; i++) {
+      const mask = BLOB47_MASKS[i];
+      const ox = (i % cols) * T;
+      const oy = Math.floor(i / cols) * T;
+      const hasN = !!(mask & N), hasNE = !!(mask & NE), hasE = !!(mask & E), hasSE = !!(mask & SE);
+      const hasS = !!(mask & S), hasSW = !!(mask & SW), hasW = !!(mask & W), hasNW = !!(mask & NW);
+
+      for (let y = 0; y < T; y++) {
+        for (let x = 0; x < T; x++) {
+          if (!hasN && !hasW && (x + y) < 2) continue;
+          if (!hasN && !hasE && ((T - 1 - x) + y) < 2) continue;
+          if (!hasS && !hasW && (x + (T - 1 - y)) < 2) continue;
+          if (!hasS && !hasE && ((T - 1 - x) + (T - 1 - y)) < 2) continue;
+
+          const inNW = hasN && hasW && !hasNW && x < 3 && y < 3;
+          const inNE = hasN && hasE && !hasNE && x >= T - 3 && y < 3;
+          const inSW = hasS && hasW && !hasSW && x < 3 && y >= T - 3;
+          const inSE = hasS && hasE && !hasSE && x >= T - 3 && y >= T - 3;
+
+          if (inNW && x < 2 && y < 2) { if (x === 1 || y === 1) setPx(ox + x, oy + y, pal.outline); continue; }
+          if (inNE && x >= T - 2 && y < 2) { if (x === T - 2 || y === 1) setPx(ox + x, oy + y, pal.outline); continue; }
+          if (inSW && x < 2 && y >= T - 2) { if (x === 1 || y === T - 2) setPx(ox + x, oy + y, pal.outline); continue; }
+          if (inSE && x >= T - 2 && y >= T - 2) { if (x === T - 2 || y === T - 2) setPx(ox + x, oy + y, pal.outline); continue; }
+
+          const onN = !hasN && (y === 0 || (!hasW && x === 1 && y === 1) || (!hasE && x === T - 2 && y === 1));
+          const onS = !hasS && (y === T - 1 || (!hasW && x === 1 && y === T - 2) || (!hasE && x === T - 2 && y === T - 2));
+          const onW = !hasW && x === 0;
+          const onE = !hasE && x === T - 1;
+          if (onN || onS || onW || onE) { setPx(ox + x, oy + y, pal.outline); continue; }
+          if (inNW || inNE || inSW || inSE) { setPx(ox + x, oy + y, pal.innerDark); continue; }
+          if (!hasS && y >= T - 3) { setPx(ox + x, oy + y, y === T - 2 ? pal.rimSouth2 : pal.rimSouth); continue; }
+          if ((!hasN && y <= 2) || (!hasW && x === 1)) { setPx(ox + x, oy + y, pal.rimLight); continue; }
+          if (!hasE && x === T - 2) { setPx(ox + x, oy + y, pal.innerDark); continue; }
+
+          if (theme === "dungeon") {
+            const rb = Math.floor(y / 4) % 2;
+            const bx = (x + (rb ? 4 : 0)) % 8;
+            if (y % 4 === 0 || bx === 0) setPx(ox + x, oy + y, pal.innerDark);
+            else {
+              const h = hash2d(x, y, i + 17);
+              setPx(ox + x, oy + y, h > 210 ? pal.fillAlt2 : (h < 65 ? pal.fillAlt1 : pal.fillMain));
+            }
+          } else {
+            const h = hash2d(x, y, i + 5);
+            setPx(ox + x, oy + y, h > 224 ? pal.fillAlt2 : (h < 48 ? pal.fillAlt1 : pal.fillMain));
+          }
+        }
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+    return c;
+  }
+
+  // Application State
+  const GRID_W = 18, GRID_H = 12;
+  const state = {
+    name: "GrassDirt_Blob47",
+    mode: "Blob47",
+    layout: "7x7",
+    tileSize: 16,
+    margin: 0,
+    spacing: 0,
+    sheetImage: null,
+    sheetCols: 7,
+    sheetRows: 7,
+    slots: [], // { bitmask, sx, sy, tileId }
+    selectedSlot: 0,
+    grid: new Uint8Array(GRID_W * GRID_H),
+    undoStack: [],
+    redoStack: [],
+    tool: "paint1", // paint1, paint3, erase, fill
+    showGrid: true,
+    showOverlay: false,
+    zoom: 32,
+    painting: false,
+    paintVal: 1
+  };
+
+  // DOM refs
+  const paintCanvas = document.getElementById("paintCanvas");
+  const paintCtx = paintCanvas.getContext("2d");
+  const sheetCanvas = document.getElementById("sheetCanvas");
+  const sheetCtx = sheetCanvas.getContext("2d");
+  const slotsGrid = document.getElementById("slotsGrid");
+  const statusText = document.getElementById("statusText");
+
+  function setStatus(msg) { statusText.textContent = msg; }
+
+  function getActiveMasks() {
+    return state.mode === "Cardinal16" ? CARDINAL16_MASKS : BLOB47_MASKS;
+  }
+
+  function computeSheetDims() {
+    if (!state.sheetImage) { state.sheetCols = 7; state.sheetRows = 7; return; }
+    const step = state.tileSize + state.spacing;
+    state.sheetCols = Math.max(1, Math.floor((state.sheetImage.width - state.margin * 2 + state.spacing) / step));
+    state.sheetRows = Math.max(1, Math.floor((state.sheetImage.height - state.margin * 2 + state.spacing) / step));
+  }
+
+  function autoMapSlots() {
+    computeSheetDims();
+    const masks = getActiveMasks();
+    state.slots = masks.map((mask, i) => {
+      const gx = i % state.sheetCols;
+      const gy = Math.floor(i / state.sheetCols);
+      return { bitmask: mask, gx, gy, tileId: gy * state.sheetCols + gx };
+    });
+    state.selectedSlot = 0;
+    renderSheetPicker();
+    renderSlotsInspector();
+    renderPaintCanvas();
+  }
+
+  function getTileSourceRect(gx, gy) {
+    const step = state.tileSize + state.spacing;
+    return {
+      x: state.margin + gx * step,
+      y: state.margin + gy * step,
+      w: state.tileSize,
+      h: state.tileSize
+    };
+  }
+
+  function pushUndo() {
+    state.undoStack.push(new Uint8Array(state.grid));
+    if (state.undoStack.length > 50) state.undoStack.shift();
+    state.redoStack.length = 0;
+  }
+
+  function undo() {
+    if (!state.undoStack.length) return;
+    state.redoStack.push(new Uint8Array(state.grid));
+    state.grid = state.undoStack.pop();
+    renderPaintCanvas();
+    setStatus("Undo applied.");
+  }
+
+  function redo() {
+    if (!state.redoStack.length) return;
+    state.undoStack.push(new Uint8Array(state.grid));
+    state.grid = state.redoStack.pop();
+    renderPaintCanvas();
+    setStatus("Redo applied.");
+  }
+
+  function cellAt(x, y) {
+    if (x < 0 || x >= GRID_W || y < 0 || y >= GRID_H) return 0;
+    return state.grid[y * GRID_W + x];
+  }
+
+  function computeCellMask(x, y) {
+    let raw = 0;
+    if (cellAt(x, y - 1)) raw |= N;
+    if (cellAt(x + 1, y - 1)) raw |= NE;
+    if (cellAt(x + 1, y)) raw |= E;
+    if (cellAt(x + 1, y + 1)) raw |= SE;
+    if (cellAt(x, y + 1)) raw |= S;
+    if (cellAt(x - 1, y + 1)) raw |= SW;
+    if (cellAt(x - 1, y)) raw |= W;
+    if (cellAt(x - 1, y - 1)) raw |= NW;
+    return normalizeMask(raw, state.mode);
+  }
+
+  function findSlotForMask(mask) {
+    for (let i = 0; i < state.slots.length; i++) {
+      if (state.slots[i].bitmask === mask) return state.slots[i];
+    }
+    return state.slots[0] || null;
+  }
+
+  function renderPaintCanvas() {
+    const z = state.zoom;
+    paintCanvas.width = GRID_W * z;
+    paintCanvas.height = GRID_H * z;
+    paintCtx.imageSmoothingEnabled = false;
+    paintCtx.fillStyle = "#12161f";
+    paintCtx.fillRect(0, 0, paintCanvas.width, paintCanvas.height);
+
+    for (let y = 0; y < GRID_H; y++) {
+      for (let x = 0; x < GRID_W; x++) {
+        const px = x * z, py = y * z;
+        if (cellAt(x, y)) {
+          const mask = computeCellMask(x, y);
+          const slot = findSlotForMask(mask);
+          if (state.sheetImage && slot) {
+            const sr = getTileSourceRect(slot.gx, slot.gy);
+            paintCtx.drawImage(state.sheetImage, sr.x, sr.y, sr.w, sr.h, px, py, z, z);
+          } else {
+            paintCtx.fillStyle = "#3f9959";
+            paintCtx.fillRect(px, py, z, z);
+          }
+          if (state.showOverlay) {
+            paintCtx.fillStyle = "rgba(0,0,0,0.42)";
+            paintCtx.fillRect(px, py, z, z);
+            paintCtx.fillStyle = "#ffe66d";
+            paintCtx.font = "bold " + Math.max(9, Math.floor(z * 0.32)) + "px monospace";
+            paintCtx.textAlign = "center";
+            paintCtx.textBaseline = "middle";
+            paintCtx.fillText(String(mask), px + z / 2, py + z / 2);
+          }
+        }
+        if (state.showGrid) {
+          paintCtx.strokeStyle = "rgba(255,255,255,0.08)";
+          paintCtx.lineWidth = 1;
+          paintCtx.strokeRect(px + 0.5, py + 0.5, z, z);
+        }
+      }
+    }
+  }
+
+  function renderSheetPicker() {
+    if (!state.sheetImage) return;
+    const scale = Math.max(1, Math.min(2, Math.floor(220 / Math.max(1, state.sheetImage.width))));
+    sheetCanvas.width = state.sheetImage.width * scale;
+    sheetCanvas.height = state.sheetImage.height * scale;
+    sheetCtx.imageSmoothingEnabled = false;
+    sheetCtx.clearRect(0, 0, sheetCanvas.width, sheetCanvas.height);
+    sheetCtx.drawImage(state.sheetImage, 0, 0, sheetCanvas.width, sheetCanvas.height);
+
+    // Draw tile grid
+    sheetCtx.strokeStyle = "rgba(255,255,255,0.22)";
+    sheetCtx.lineWidth = 1;
+    for (let gy = 0; gy < state.sheetRows; gy++) {
+      for (let gx = 0; gx < state.sheetCols; gx++) {
+        const sr = getTileSourceRect(gx, gy);
+        sheetCtx.strokeRect(sr.x * scale + 0.5, sr.y * scale + 0.5, sr.w * scale, sr.h * scale);
+      }
+    }
+    const sel = state.slots[state.selectedSlot];
+    if (sel) {
+      const sr = getTileSourceRect(sel.gx, sel.gy);
+      sheetCtx.strokeStyle = "#4ec97b";
+      sheetCtx.lineWidth = 2;
+      sheetCtx.strokeRect(sr.x * scale + 1, sr.y * scale + 1, sr.w * scale - 2, sr.h * scale - 2);
+    }
+  }
+
+  function renderMiniDiagram(mask) {
+    const el = document.getElementById("miniDiagram");
+    el.innerHTML = "";
+    const flags = [NW, N, NE, W, -1, E, SW, S, SE];
+    flags.forEach(f => {
+      const sp = document.createElement("span");
+      if (f === -1) sp.className = "center";
+      else if (mask & f) sp.className = "on";
+      el.appendChild(sp);
+    });
+  }
+
+  function renderSlotsInspector() {
+    document.getElementById("slotHeader").textContent = "Bitmask Slots (" + state.slots.length + ")";
+    slotsGrid.innerHTML = "";
+    state.slots.forEach((slot, idx) => {
+      const item = document.createElement("div");
+      item.className = "slot-item" + (idx === state.selectedSlot ? " selected" : "");
+      const c = document.createElement("canvas");
+      c.width = 32; c.height = 32;
+      const ctx = c.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      if (state.sheetImage) {
+        const sr = getTileSourceRect(slot.gx, slot.gy);
+        ctx.drawImage(state.sheetImage, sr.x, sr.y, sr.w, sr.h, 0, 0, 32, 32);
+      }
+      const lbl = document.createElement("span");
+      lbl.textContent = "#" + idx + " · " + slot.bitmask;
+      item.appendChild(c);
+      item.appendChild(lbl);
+      item.addEventListener("click", () => {
+        state.selectedSlot = idx;
+        renderSlotsInspector();
+        renderSheetPicker();
+      });
+      slotsGrid.appendChild(item);
+    });
+    const cur = state.slots[state.selectedSlot];
+    if (cur) {
+      document.querySelector("#selectedSlotInfo span").textContent =
+        "Selected: #" + state.selectedSlot + " (Mask " + cur.bitmask + " — " + describeMask(cur.bitmask) + ")";
+      renderMiniDiagram(cur.bitmask);
+    }
+  }
+
+  // Exporters
+  function generateGodot4Tres() {
+    const lines = [
+      '[gd_resource type="TileSet" load_steps=3 format=3]',
+      '',
+      '[ext_resource type="Texture2D" path="res://' + state.name + '.png" id="1_tex"]',
+      '',
+      '[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_1"]',
+      'resource_name = "' + state.name + '"',
+      'texture = ExtResource("1_tex")',
+      'texture_region_size = Vector2i(' + state.tileSize + ', ' + state.tileSize + ')'
+    ];
+    const seen = new Set();
+    for (const s of state.slots) {
+      const key = s.gx + ":" + s.gy;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const m = s.bitmask;
+      lines.push(key + "/0 = 0");
+      lines.push(key + "/0/terrain_set = 0");
+      lines.push(key + "/0/terrain = 0");
+      if (m & E)  lines.push(key + "/0/terrains_peering_bit/right_side = 0");
+      if (m & SE) lines.push(key + "/0/terrains_peering_bit/bottom_right_corner = 0");
+      if (m & S)  lines.push(key + "/0/terrains_peering_bit/bottom_side = 0");
+      if (m & SW) lines.push(key + "/0/terrains_peering_bit/bottom_left_corner = 0");
+      if (m & W)  lines.push(key + "/0/terrains_peering_bit/left_side = 0");
+      if (m & NW) lines.push(key + "/0/terrains_peering_bit/top_left_corner = 0");
+      if (m & N)  lines.push(key + "/0/terrains_peering_bit/top_side = 0");
+      if (m & NE) lines.push(key + "/0/terrains_peering_bit/top_right_corner = 0");
+    }
+    lines.push(
+      '',
+      '[resource]',
+      'tile_size = Vector2i(' + state.tileSize + ', ' + state.tileSize + ')',
+      'terrain_set_0/mode = 0',
+      'terrain_set_0/terrain_0/name = "' + state.name + '"',
+      'terrain_set_0/terrain_0/color = Color(0.25, 0.72, 0.42, 1)',
+      'sources/0 = SubResource("TileSetAtlasSource_1")',
+      ''
+    );
+    return lines.join("\n");
+  }
+
+  function generateTiledTsx() {
+    const imgW = state.sheetImage ? state.sheetImage.width : state.sheetCols * state.tileSize;
+    const imgH = state.sheetImage ? state.sheetImage.height : state.sheetRows * state.tileSize;
+    const tileCount = state.sheetCols * state.sheetRows;
+    const lines = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<tileset version="1.10" tiledversion="1.11.0" name="' + state.name + '" tilewidth="' + state.tileSize + '" tileheight="' + state.tileSize + '" tilecount="' + tileCount + '" columns="' + state.sheetCols + '">',
+      ' <image source="' + state.name + '.png" width="' + imgW + '" height="' + imgH + '"/>',
+      ' <wangsets>',
+      '  <wangset name="' + state.name + '" type="mixed" tile="0">',
+      '   <wangcolor name="' + state.name + '" color="#40b86c" tile="0" probability="1"/>'
+    ];
+    const seen = new Set();
+    for (const s of state.slots) {
+      if (seen.has(s.tileId)) continue;
+      seen.add(s.tileId);
+      lines.push('   <wangtile tileid="' + s.tileId + '" wangid="' + toTiledWangId(s.bitmask) + '"/>');
+    }
+    lines.push('  </wangset>', ' </wangsets>', '</tileset>', '');
+    return lines.join("\n");
+  }
+
+  function generateUnityJson() {
+    const payload = {
+      format: "junwen.tilemap-autotiler.v1",
+      name: state.name,
+      mode: state.mode,
+      tileWidth: state.tileSize,
+      tileHeight: state.tileSize,
+      columns: state.sheetCols,
+      bitOrder: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"],
+      tiles: state.slots.map((s, idx) => {
+        const m = s.bitmask;
+        return {
+          slot: idx,
+          tileId: s.tileId,
+          x: s.gx,
+          y: s.gy,
+          bitmask: m,
+          sprite: state.name + "_" + String(idx).padStart(2, "0"),
+          rule3x3: [
+            [(m & NW) ? 1 : 0, (m & N) ? 1 : 0, (m & NE) ? 1 : 0],
+            [(m & W) ? 1 : 0, 1, (m & E) ? 1 : 0],
+            [(m & SW) ? 1 : 0, (m & S) ? 1 : 0, (m & SE) ? 1 : 0]
+          ]
+        };
+      })
+    };
+    return JSON.stringify(payload, null, 2);
+  }
+
+  function exportReferencePng() {
+    const cols = state.mode === "Cardinal16" ? 4 : 7;
+    const rows = Math.ceil(state.slots.length / cols);
+    const cellW = 72, cellH = 82, pad = 12;
+    const c = document.createElement("canvas");
+    c.width = pad * 2 + cols * cellW;
+    c.height = pad * 2 + 34 + rows * cellH;
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = "#0e1117";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = "#e6ecf5";
+    ctx.font = "bold 14px sans-serif";
+    ctx.fillText(state.name + " — " + state.mode + " Bitmask Reference (" + state.slots.length + " tiles)", pad, 24);
+
+    state.slots.forEach((s, i) => {
+      const col = i % cols, row = Math.floor(i / cols);
+      const x = pad + col * cellW, y = pad + 34 + row * cellH;
+      ctx.fillStyle = "#161b24";
+      ctx.fillRect(x + 2, y + 2, cellW - 4, cellH - 4);
+      ctx.strokeStyle = "#2a3345";
+      ctx.strokeRect(x + 2.5, y + 2.5, cellW - 5, cellH - 5);
+      if (state.sheetImage) {
+        const sr = getTileSourceRect(s.gx, s.gy);
+        ctx.drawImage(state.sheetImage, sr.x, sr.y, sr.w, sr.h, x + 12, y + 8, 48, 48);
+      }
+      ctx.fillStyle = "#8b98b0";
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("#" + i + " M:" + s.bitmask, x + cellW / 2, y + 71);
+    });
+    const link = document.createElement("a");
+    link.download = state.name + "_bitmask_ref.png";
+    link.href = c.toDataURL("image/png");
+    link.click();
+    setStatus("Downloaded bitmask reference PNG.");
+  }
+
+  function downloadText(filename, text, mime) {
+    const blob = new Blob([text], { type: mime || "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus("Exported " + filename);
+  }
+
+  // Patterns
+  function loadPattern(kind) {
+    pushUndo();
+    state.grid.fill(0);
+    if (kind === "fill") { state.grid.fill(1); renderPaintCanvas(); return; }
+    if (kind === "clear") { renderPaintCanvas(); return; }
+    const rows = kind === "island" ? [
+      "..................",
+      "..####............",
+      ".######.....####..",
+      ".#######...######.",
+      "..#####....######.",
+      "...###......####..",
+      "....#########.....",
+      "...###########....",
+      "..#####...#####...",
+      "..####.....####...",
+      "...##.......##....",
+      ".................."
+    ] : [
+      "##################",
+      "#................#",
+      "#..####....####..#",
+      "#..#..#....#..#..#",
+      "#..#..######..#..#",
+      "#................#",
+      "####...####...####",
+      "#................#",
+      "#..####....####..#",
+      "#..####....####..#",
+      "#................#",
+      "##################"
+    ];
+    for (let y = 0; y < GRID_H; y++) {
+      for (let x = 0; x < GRID_W; x++) {
+        state.grid[y * GRID_W + x] = rows[y][x] === "#" ? 1 : 0;
+      }
+    }
+    renderPaintCanvas();
+  }
+
+  function floodFill(sx, sy, targetVal) {
+    const orig = cellAt(sx, sy);
+    if (orig === targetVal) return;
+    pushUndo();
+    const stack = [[sx, sy]];
+    while (stack.length) {
+      const [x, y] = stack.pop();
+      if (x < 0 || x >= GRID_W || y < 0 || y >= GRID_H) continue;
+      if (state.grid[y * GRID_W + x] !== orig) continue;
+      state.grid[y * GRID_W + x] = targetVal;
+      stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+    }
+    renderPaintCanvas();
+  }
+
+  function applyBrush(gx, gy, val) {
+    const r = state.tool === "paint3" ? 1 : 0;
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        const nx = gx + dx, ny = gy + dy;
+        if (nx >= 0 && nx < GRID_W && ny >= 0 && ny < GRID_H) {
+          state.grid[ny * GRID_W + nx] = val;
+        }
+      }
+    }
+    renderPaintCanvas();
+  }
+
+  // Paint canvas events
+  function getCanvasCell(ev) {
+    const rect = paintCanvas.getBoundingClientRect();
+    const gx = Math.floor((ev.clientX - rect.left) / state.zoom);
+    const gy = Math.floor((ev.clientY - rect.top) / state.zoom);
+    return [gx, gy];
+  }
+
+  paintCanvas.addEventListener("contextmenu", e => e.preventDefault());
+  paintCanvas.addEventListener("mousedown", ev => {
+    const [gx, gy] = getCanvasCell(ev);
+    if (gx < 0 || gx >= GRID_W || gy < 0 || gy >= GRID_H) return;
+    if (state.tool === "fill" && ev.button === 0) {
+      floodFill(gx, gy, cellAt(gx, gy) ? 0 : 1);
+      return;
+    }
+    pushUndo();
+    state.painting = true;
+    state.paintVal = (ev.button === 2 || state.tool === "erase") ? 0 : 1;
+    applyBrush(gx, gy, state.paintVal);
+  });
+  window.addEventListener("mousemove", ev => {
+    if (!state.painting) return;
+    const [gx, gy] = getCanvasCell(ev);
+    applyBrush(gx, gy, state.paintVal);
+  });
+  window.addEventListener("mouseup", () => { state.painting = false; });
+
+  // Sheet picker click to remap selected slot
+  sheetCanvas.addEventListener("click", ev => {
+    if (!state.sheetImage) return;
+    const rect = sheetCanvas.getBoundingClientRect();
+    const scale = sheetCanvas.width / state.sheetImage.width;
+    const px = (ev.clientX - rect.left) / scale;
+    const py = (ev.clientY - rect.top) / scale;
+    const step = state.tileSize + state.spacing;
+    const gx = Math.floor((px - state.margin) / step);
+    const gy = Math.floor((py - state.margin) / step);
+    if (gx < 0 || gx >= state.sheetCols || gy < 0 || gy >= state.sheetRows) return;
+    const slot = state.slots[state.selectedSlot];
+    if (!slot) return;
+    slot.gx = gx;
+    slot.gy = gy;
+    slot.tileId = gy * state.sheetCols + gx;
+    renderSheetPicker();
+    renderSlotsInspector();
+    renderPaintCanvas();
+    setStatus("Remapped slot #" + state.selectedSlot + " (mask " + slot.bitmask + ") to tile (" + gx + ", " + gy + ").");
+  });
+
+  // File drop / browse
+  const dropzone = document.getElementById("dropzone");
+  const fileInput = document.getElementById("fileInput");
+  function handleFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        state.sheetImage = img;
+        state.name = file.name.replace(/\.[^.]+$/, "");
+        autoMapSlots();
+        setStatus("Loaded " + file.name + " (" + img.width + "x" + img.height + "px).");
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+  dropzone.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", e => handleFile(e.target.files[0]));
+  dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+  dropzone.addEventListener("drop", e => {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+    handleFile(e.dataTransfer.files[0]);
+  });
+
+  // Tool buttons
+  const toolBtns = { paint1: "toolPaint1", paint3: "toolPaint3", erase: "toolErase", fill: "toolFill" };
+  function setTool(t) {
+    state.tool = t;
+    Object.entries(toolBtns).forEach(([k, id]) => {
+      document.getElementById(id).classList.toggle("active", k === t);
+    });
+  }
+  Object.entries(toolBtns).forEach(([k, id]) => {
+    document.getElementById(id).addEventListener("click", () => setTool(k));
+  });
+
+  // Controls
+  document.getElementById("btnPresetGrass").addEventListener("click", () => {
+    state.sheetImage = generateProceduralSheet("grass");
+    state.name = "GrassDirt_Blob47";
+    state.tileSize = 16; state.margin = 0; state.spacing = 0;
+    document.getElementById("selTileSize").value = "16";
+    autoMapSlots();
+    loadPattern("island");
+    setStatus("Loaded built-in Grass/Dirt 47-tile Blob preset.");
+  });
+  document.getElementById("btnPresetDungeon").addEventListener("click", () => {
+    state.sheetImage = generateProceduralSheet("dungeon");
+    state.name = "StoneDungeon_Blob47";
+    state.tileSize = 16; state.margin = 0; state.spacing = 0;
+    document.getElementById("selTileSize").value = "16";
+    autoMapSlots();
+    loadPattern("dungeon");
+    setStatus("Loaded built-in Stone Dungeon 47-tile Blob preset.");
+  });
+
+  document.getElementById("selMode").addEventListener("change", e => {
+    state.mode = e.target.value;
+    autoMapSlots();
+  });
+  document.getElementById("selLayout").addEventListener("change", e => {
+    state.layout = e.target.value;
+    if (state.layout === "4x4") {
+      state.mode = "Cardinal16";
+      document.getElementById("selMode").value = "Cardinal16";
+    } else {
+      state.mode = "Blob47";
+      document.getElementById("selMode").value = "Blob47";
+    }
+    autoMapSlots();
+  });
+  document.getElementById("selTileSize").addEventListener("change", e => {
+    state.tileSize = parseInt(e.target.value, 10) || 16;
+    autoMapSlots();
+  });
+  document.getElementById("inpMargin").addEventListener("change", e => {
+    state.margin = Math.max(0, parseInt(e.target.value, 10) || 0);
+    autoMapSlots();
+  });
+  document.getElementById("inpSpacing").addEventListener("change", e => {
+    state.spacing = Math.max(0, parseInt(e.target.value, 10) || 0);
+    autoMapSlots();
+  });
+  document.getElementById("btnAutoMap").addEventListener("click", autoMapSlots);
+
+  document.getElementById("btnUndo").addEventListener("click", undo);
+  document.getElementById("btnRedo").addEventListener("click", redo);
+  document.getElementById("btnPatIsland").addEventListener("click", () => loadPattern("island"));
+  document.getElementById("btnPatDungeon").addEventListener("click", () => loadPattern("dungeon"));
+  document.getElementById("btnPatFill").addEventListener("click", () => loadPattern("fill"));
+  document.getElementById("btnPatClear").addEventListener("click", () => loadPattern("clear"));
+  document.getElementById("chkGrid").addEventListener("change", e => { state.showGrid = e.target.checked; renderPaintCanvas(); });
+  document.getElementById("chkOverlay").addEventListener("change", e => { state.showOverlay = e.target.checked; renderPaintCanvas(); });
+  document.getElementById("rngZoom").addEventListener("input", e => { state.zoom = parseInt(e.target.value, 10) || 32; renderPaintCanvas(); });
+
+  // Export triggers
+  const doJson  = () => downloadText(state.name + "_autotile.json", generateUnityJson(), "application/json");
+  const doGodot = () => downloadText(state.name + ".tres", generateGodot4Tres(), "text/plain");
+  const doTiled = () => downloadText(state.name + ".tsx", generateTiledTsx(), "application/xml");
+
+  // Lite edition: paid multi-engine exports open an upgrade preview modal instead of downloading.
+  const exportModal = document.getElementById("exportModal");
+  const FMT = {
+    pkg:   { title: "Unity AutoTile / RuleTile package export is part of the Full Version",
+             label: "Preview: Unity mapping JSON (the data the Unity package uses to build AutoTile / RuleTile assets)",
+             gen: function () { return generateUnityJson(); }, max: 34 },
+    json:  { title: "Unity JSON export is part of the Full Version",
+             label: "Preview: Unity auto-tile mapping JSON for your current tileset",
+             gen: function () { return generateUnityJson(); }, max: 34 },
+    godot: { title: "Godot 4 .tres export is part of the Full Version",
+             label: "Preview: Godot 4 TileSet .tres with terrain peering bits for your current tileset",
+             gen: function () { return generateGodot4Tres(); }, max: 40 },
+    tiled: { title: "Tiled .tsx export is part of the Full Version",
+             label: "Preview: Tiled tileset .tsx with Wang set for your current tileset",
+             gen: function () { return generateTiledTsx(); }, max: 36 }
+  };
+  function showExportPreview(fmt) {
+    const f = FMT[fmt] || FMT.json;
+    document.getElementById("exportModalTitle").textContent = f.title;
+    document.getElementById("exportModalSub").textContent =
+      "This Lite demo keeps the full painting, bitmask overlay, slot inspector/remapper and Bitmask Reference PNG free. " +
+      "The full version ($3.99) adds the Unity package and one-click Godot 4, Tiled and Unity JSON exports.";
+    document.getElementById("exportModalPreviewLabel").textContent = f.label;
+    const lines = String(f.gen()).split("\n");
+    let text = lines.slice(0, f.max).join("\n");
+    if (lines.length > f.max) text += "\n... (" + (lines.length - f.max) + " more lines in the full export)";
+    document.getElementById("exportModalPreview").textContent = text;
+    document.querySelectorAll("#exportModalTabs button").forEach(function (b) { b.classList.toggle("active", b.dataset.fmt === fmt); });
+    exportModal.dataset.fmt = fmt;
+  }
+  let lastFocus = null;
+  function openExportModal(fmt) {
+    lastFocus = document.activeElement;
+    showExportPreview(fmt);
+    exportModal.classList.add("open");
+    document.getElementById("exportModalCta").focus();
+    setStatus("Export preview: multi-engine exports are included in the Full Version ($3.99).");
+  }
+  function closeExportModal() {
+    exportModal.classList.remove("open");
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  document.getElementById("exportModalClose").addEventListener("click", closeExportModal);
+  document.getElementById("exportModalDismiss").addEventListener("click", closeExportModal);
+  exportModal.addEventListener("click", function (e) { if (e.target === exportModal) closeExportModal(); });
+  window.addEventListener("keydown", function (e) { if (e.key === "Escape" && exportModal.classList.contains("open")) closeExportModal(); });
+  document.querySelectorAll("#exportModalTabs button").forEach(function (b) { b.addEventListener("click", function () { showExportPreview(b.dataset.fmt); }); });
+
+  document.getElementById("btnExportUnity").addEventListener("click", function () { openExportModal("json"); });
+  document.getElementById("btnExpJson2").addEventListener("click", function () { openExportModal("json"); });
+  document.getElementById("btnExportPkg").addEventListener("click", function () { openExportModal("pkg"); });
+  document.getElementById("btnExportGodot").addEventListener("click", function () { openExportModal("godot"); });
+  document.getElementById("btnExpGodot2").addEventListener("click", function () { openExportModal("godot"); });
+  document.getElementById("btnExportTiled").addEventListener("click", function () { openExportModal("tiled"); });
+  document.getElementById("btnExpTiled2").addEventListener("click", function () { openExportModal("tiled"); });
+  document.getElementById("btnExportRefPng").addEventListener("click", exportReferencePng);
+  document.getElementById("btnExpPng2").addEventListener("click", exportReferencePng);
+
+  // Keyboard shortcuts
+  window.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
+  });
+
+  // Expose exporter helpers for automated testing
+  window.__AUTOTILER__ = { openExportModal: openExportModal, closeExportModal: closeExportModal, state: state, generateGodot4Tres, generateTiledTsx, generateUnityJson, normalizeMask, BLOB47_MASKS, CARDINAL16_MASKS };
+
+  // Boot with Grass preset
+  state.sheetImage = generateProceduralSheet("grass");
+  autoMapSlots();
+  loadPattern("island");
+})();
+</script>
+</body>
+</html>
